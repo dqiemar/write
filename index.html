@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Скорость печати</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-elevated: #1c1c1e;
+      --bg-elevated-2: #2c2c2e;
+      --gray: #636366;
+      --white: #f5f5f7;
+      --muted: #86868b;
+      --border: #3a3a3c;
+      --border-subtle: #2c2c2e;
+      --accent: #2997ff;
+      --accent-hover: #4dabff;
+      --success: #30d158;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--white);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 32px 24px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      min-height: calc(100vh - 64px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 440px);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 28px;
+    }
+
+    .left {
+      padding: 48px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .eyebrow {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      margin: 0 0 28px;
+      letter-spacing: 0.01em;
+    }
+
+    .word {
+      font-size: clamp(56px, 9vw, 132px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 0 0 40px;
+      line-height: 1.1;
+      user-select: none;
+      min-height: 1.1em;
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .word span {
+      color: var(--gray);
+      transition: color 0.18s ease, opacity 0.18s ease;
+      display: inline-block;
+    }
+
+    .word span.done { color: var(--white); }
+
+    .word span.current {
+      border-bottom: 3px solid var(--accent);
+      padding-bottom: 2px;
+    }
+
+    .word span.space {
+      min-width: 0.45em;
+      position: relative;
+    }
+
+    .word span.space::before {
+      content: "·";
+      color: #4a4a4d;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 0.08em;
+      font-size: 0.55em;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .word span.space.done::before {
+      color: #8e8e93;
+    }
+
+    .word span.space.current::before {
+      color: var(--accent);
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: stretch;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: #161618;
+      border: 1px solid var(--border-subtle);
+      border-radius: 28px;
+      padding: 28px 24px;
+      min-width: 180px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer,
+    .result-value {
+      font-size: 52px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--white);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .result-value { color: var(--success); }
+    .result-value.pending { color: #636366; }
+
+    .label {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0;
+      letter-spacing: 0.01em;
+    }
+
+    .input-wrap {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    input[type="text"] {
+      background: #161618;
+      border: 1px solid var(--border);
+      color: var(--white);
+      font-size: 19px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      width: 100%;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+      box-shadow: none;
+    }
+
+    input[type="text"]:hover { border-color: #636366; }
+    input[type="text"]:focus {
+      border-color: #636366;
+      box-shadow: none;
+      outline: none;
+    }
+    input[type="text"]::placeholder { color: #636366; }
+    input[type="text"]:disabled { opacity: 0.55; cursor: default; }
+
+    .right {
+      padding: 28px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      min-width: 0;
+    }
+
+    .menu-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0 0 10px;
+    }
+
+    .menu-title {
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+      color: var(--white);
+    }
+
+    .menu-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    .menu-section {
+      padding-top: 18px;
+      margin-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--white);
+      margin: 0 0 4px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-desc {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 14px;
+      line-height: 1.45;
+    }
+
+    .section-desc-tight { margin-bottom: 0; }
+
+    .section-toggle {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+    }
+    .section-toggle:hover { background: transparent; border: none; }
+    .section-toggle:hover .section-title { color: #ffffff; }
+    .section-toggle:active { transform: none; }
+    .section-toggle-text { min-width: 0; }
+
+    .chevron {
+      flex: 0 0 auto;
+      color: var(--muted);
+      margin-top: 2px;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+    .section-toggle:hover .chevron { color: var(--white); }
+    .section-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+
+    .settings-content { margin-top: 16px; }
+    .settings-content.hidden { display: none; }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      color: #a1a1a6;
+      margin-bottom: 8px;
+    }
+
+    .settings-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .settings-row input {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+      font-size: 16px;
+      padding: 13px 14px;
+      text-align: left;
+      border-radius: 12px;
+    }
+
+    button {
+      background: var(--bg-elevated-2);
+      color: var(--white);
+      border: 1px solid var(--border);
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 500;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+    }
+    button:hover { background: #3a3a3c; border-color: #636366; }
+    button:active { transform: scale(0.98); }
+
+    .btn-primary {
+      color: #ffffff;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-full { width: 100%; }
+
+    .lang-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .lang-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 4px;
+      min-height: 72px;
+      background: #161618;
+      border: 1px solid #2f2f32;
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .lang-btn:hover { background: #242426; border-color: #4a4a4d; color: var(--white); }
+    .lang-btn.active {
+      background: rgba(41, 151, 255, 0.14);
+      border-color: rgba(41, 151, 255, 0.55);
+      color: var(--white);
+    }
+    .lang-flag { font-size: 24px; line-height: 1; }
+    .lang-name {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .record-celebration {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 28px;
+      z-index: 5;
+    }
+
+    .record-badge {
+      opacity: 0;
+      transform: translateY(10px) scale(0.9);
+      padding: 14px 22px;
+      border-radius: 18px;
+      background: rgba(41, 151, 255, 0.16);
+      border: 1px solid rgba(41, 151, 255, 0.45);
+      color: #7dc3ff;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      box-shadow: 0 0 0 rgba(41, 151, 255, 0);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .record-celebration.show .record-badge {
+      animation: recordPop 1.8s ease forwards;
+    }
+
+    @keyframes recordPop {
+      0% { opacity: 0; transform: translateY(12px) scale(0.88); box-shadow: 0 0 0 rgba(41,151,255,0); }
+      15% { opacity: 1; transform: translateY(0) scale(1.04); box-shadow: 0 0 40px rgba(41,151,255,0.28); }
+      30% { transform: translateY(0) scale(1); }
+      75% { opacity: 1; transform: translateY(0) scale(1); box-shadow: 0 0 24px rgba(41,151,255,0.18); }
+      100% { opacity: 0; transform: translateY(-10px) scale(0.98); box-shadow: 0 0 0 rgba(41,151,255,0); }
+    }
+
+    .confetti {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -12px;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      opacity: 0;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { opacity: 0; transform: translate3d(0, -10px) rotate(0deg); }
+      10% { opacity: 1; }
+      100% { opacity: 0; transform: translate3d(var(--drift), 420px) rotate(var(--rot)); }
+    }
+
+    .stat-card.record-glow {
+      animation: cardGlow 1.6s ease;
+    }
+
+    @keyframes cardGlow {
+      0% { box-shadow: 0 0 0 rgba(48, 209, 88, 0); border-color: var(--border-subtle); }
+      20% { box-shadow: 0 0 0 1px rgba(48,209,88,0.35), 0 0 50px rgba(48,209,88,0.18); border-color: rgba(48,209,88,0.5); }
+      100% { box-shadow: 0 0 0 rgba(48, 209, 88, 0); border-color: var(--border-subtle); }
+    }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; min-height: auto; }
+    }
+    @media (max-width: 700px) {
+      .left { padding: 40px 24px; }
+      .right { padding: 24px 20px; }
+      .lang-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      body { padding: 16px; }
+      .panel { border-radius: 22px; }
+      .left { padding: 32px 20px; }
+      .word { margin-bottom: 32px; }
+      .timer, .result-value { font-size: 44px; }
+      .stat-card { min-width: 150px; min-height: 150px; }
+      .menu-title { font-size: 28px; }
+      .settings-row { flex-direction: column; }
+      .settings-row button { width: 100%; }
+      .lang-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="panel left">
+      <div class="record-celebration" id="record-celebration" aria-hidden="true">
+        <div class="record-badge" id="record-badge"></div>
+        <div class="confetti" id="confetti"></div>
+      </div>
+      <p class="eyebrow" id="eyebrow">Введите слово</p>
+      <div class="word" id="word" aria-label="слово для ввода"></div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="timer" id="timer">0.00</div>
+          <p class="label" id="seconds-label">Секунды</p>
+        </div>
+        <div class="stat-card">
+          <div class="result-value pending" id="result">—</div>
+          <p class="label" id="result-label">Результат</p>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <input id="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Введите слово" aria-label="Поле для ввода слова" autofocus>
+      </div>
+    </main>
+
+    <aside class="panel right">
+      <p class="menu-label" id="menu-label">Меню</p>
+      <h1 class="menu-title" id="menu-title">Скорость печати</h1>
+      <p class="menu-desc" id="menu-desc">Напечатайте слово как можно быстрее.</p>
+
+      <div class="menu-section">
+        <button id="settings-toggle" class="section-toggle" type="button" aria-expanded="false" aria-controls="settings-content">
+          <div class="section-toggle-text">
+            <p class="section-title" id="settings-title">Настройки</p>
+            <p class="section-desc section-desc-tight" id="settings-desc">Выберите слово для тренировки.</p>
+          </div>
+          <span class="chevron" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+        <div id="settings-content" class="settings-content hidden">
+          <label class="field-label" for="word-input" id="word-label">Слово</label>
+          <div class="settings-row">
+            <input id="word-input" type="text" placeholder="Введите слово" aria-label="Новое слово" maxlength="40">
+            <button id="apply-word" type="button" class="btn-primary">Применить</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <p class="section-title" id="reset-title">Сброс</p>
+        <p class="section-desc" id="reset-desc">Начните попытку заново с тем же словом.</p>
+        <button id="restart" type="button" class="btn-full">Начать заново</button>
+      </div>
+
+      <div class="menu-section">
+        <button id="lang-toggle" class="section-toggle" type="button" aria-expanded="false" aria-controls="lang-content">
+          <div class="section-toggle-text">
+            <p class="section-title" id="lang-title">Язык</p>
+            <p class="section-desc section-desc-tight" id="lang-desc">Выберите язык интерфейса.</p>
+          </div>
+          <span class="chevron" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M7.5 5L12.5 10L7.5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+        <div id="lang-content" class="settings-content hidden">
+          <div class="lang-grid" id="lang-grid"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const translations = {
+        ru: { name: "Русский", flag: "🇷🇺", dir: "ltr", eyebrow: "Введите слово", inputPlaceholder: "Введите слово", seconds: "Секунды", secUnit: "с", result: "Результат", menu: "Меню", title: "Скорость печати", desc: "Напечатайте слово как можно быстрее.", settings: "Настройки", settingsDesc: "Выберите слово для тренировки.", word: "Слово", apply: "Применить", reset: "Сброс", resetDesc: "Начните попытку заново с тем же словом.", restart: "Начать заново", newRecord: "Новый рекорд!", language: "Язык", languageDesc: "Выберите язык интерфейса.", defaultWord: "привет" },
+        en: { name: "English", flag: "🇺🇸", dir: "ltr", eyebrow: "Type the word", inputPlaceholder: "Type the word", seconds: "Seconds", secUnit: "s", result: "Result", menu: "Menu", title: "Typing Speed", desc: "Type the word as fast as you can.", settings: "Settings", settingsDesc: "Choose a word to practice.", word: "Word", apply: "Apply", reset: "Reset", resetDesc: "Start over with the same word.", restart: "Start over", newRecord: "New record!", language: "Language", languageDesc: "Choose the interface language.", defaultWord: "hello" },
+        es: { name: "Español", flag: "🇪🇸", dir: "ltr", eyebrow: "Escribe la palabra", inputPlaceholder: "Escribe la palabra", seconds: "Segundos", secUnit: "s", result: "Resultado", menu: "Menú", title: "Velocidad de escritura", desc: "Escribe la palabra lo más rápido posible.", settings: "Ajustes", settingsDesc: "Elige una palabra para practicar.", word: "Palabra", apply: "Aplicar", reset: "Reiniciar", resetDesc: "Empieza de nuevo con la misma palabra.", restart: "Empezar de nuevo", newRecord: "¡Nuevo récord!", language: "Idioma", languageDesc: "Elige el idioma de la interfaz.", defaultWord: "hola" },
+        fr: { name: "Français", flag: "🇫🇷", dir: "ltr", eyebrow: "Tapez le mot", inputPlaceholder: "Tapez le mot", seconds: "Secondes", secUnit: "s", result: "Résultat", menu: "Menu", title: "Vitesse de frappe", desc: "Tapez le mot le plus vite possible.", settings: "Réglages", settingsDesc: "Choisissez un mot pour vous entraîner.", word: "Mot", apply: "Appliquer", reset: "Réinitialiser", resetDesc: "Recommencez avec le même mot.", restart: "Recommencer", newRecord: "Nouveau record !", language: "Langue", languageDesc: "Choisissez la langue de l'interface.", defaultWord: "bonjour" },
+        de: { name: "Deutsch", flag: "🇩🇪", dir: "ltr", eyebrow: "Gib das Wort ein", inputPlaceholder: "Gib das Wort ein", seconds: "Sekunden", secUnit: "s", result: "Ergebnis", menu: "Menü", title: "Tippgeschwindigkeit", desc: "Tippe das Wort so schnell wie möglich.", settings: "Einstellungen", settingsDesc: "Wähle ein Wort zum Üben.", word: "Wort", apply: "Anwenden", reset: "Zurücksetzen", resetDesc: "Starte neu mit demselben Wort.", restart: "Neu starten", newRecord: "Neuer Rekord!", language: "Sprache", languageDesc: "Wähle die Sprache der Oberfläche.", defaultWord: "hallo" },
+        it: { name: "Italiano", flag: "🇮🇹", dir: "ltr", eyebrow: "Scrivi la parola", inputPlaceholder: "Scrivi la parola", seconds: "Secondi", secUnit: "s", result: "Risultato", menu: "Menu", title: "Velocità di digitazione", desc: "Scrivi la parola il più velocemente possibile.", settings: "Impostazioni", settingsDesc: "Scegli una parola per esercitarti.", word: "Parola", apply: "Applica", reset: "Ripristina", resetDesc: "Ricomincia con la stessa parola.", restart: "Ricomincia", newRecord: "Nuovo record!", language: "Lingua", languageDesc: "Scegli la lingua dell'interfaccia.", defaultWord: "ciao" },
+        pt: { name: "Português", flag: "🇧🇷", dir: "ltr", eyebrow: "Digite a palavra", inputPlaceholder: "Digite a palavra", seconds: "Segundos", secUnit: "s", result: "Resultado", menu: "Menu", title: "Velocidade de digitação", desc: "Digite a palavra o mais rápido possível.", settings: "Configurações", settingsDesc: "Escolha uma palavra para praticar.", word: "Palavra", apply: "Aplicar", reset: "Reiniciar", resetDesc: "Comece de novo com a mesma palavra.", restart: "Começar de novo", newRecord: "Novo recorde!", language: "Idioma", languageDesc: "Escolha o idioma da interface.", defaultWord: "ola" },
+        tr: { name: "Türkçe", flag: "🇹🇷", dir: "ltr", eyebrow: "Kelimeyi yazın", inputPlaceholder: "Kelimeyi yazın", seconds: "Saniye", secUnit: "sn", result: "Sonuç", menu: "Menü", title: "Yazma hızı", desc: "Kelimeyi mümkün olduğunca hızlı yazın.", settings: "Ayarlar", settingsDesc: "Pratik yapmak için bir kelime seçin.", word: "Kelime", apply: "Uygula", reset: "Sıfırla", resetDesc: "Aynı kelimeyle yeniden başlayın.", restart: "Yeniden başla", newRecord: "Yeni rekor!", language: "Dil", languageDesc: "Arayüz dilini seçin.", defaultWord: "merhaba" },
+        zh: { name: "中文", flag: "🇨🇳", dir: "ltr", eyebrow: "输入这个词", inputPlaceholder: "输入这个词", seconds: "秒", secUnit: "秒", result: "结果", menu: "菜单", title: "打字速度", desc: "尽可能快地输入这个词。", settings: "设置", settingsDesc: "选择一个练习词。", word: "词语", apply: "应用", reset: "重置", resetDesc: "使用同一个词重新开始。", restart: "重新开始", newRecord: "新纪录！", language: "语言", languageDesc: "选择界面语言。", defaultWord: "你好" },
+        ja: { name: "日本語", flag: "🇯🇵", dir: "ltr", eyebrow: "単語を入力", inputPlaceholder: "単語を入力", seconds: "秒", secUnit: "秒", result: "結果", menu: "メニュー", title: "タイピング速度", desc: "できるだけ速く単語を入力してください。", settings: "設定", settingsDesc: "練習する単語を選んでください。", word: "単語", apply: "適用", reset: "リセット", resetDesc: "同じ単語でもう一度始めます。", restart: "やり直す", newRecord: "新記録！", language: "言語", languageDesc: "表示言語を選択してください。", defaultWord: "こんにちは" },
+        ko: { name: "한국어", flag: "🇰🇷", dir: "ltr", eyebrow: "단어를 입력하세요", inputPlaceholder: "단어를 입력하세요", seconds: "초", secUnit: "초", result: "결과", menu: "메뉴", title: "타이핑 속도", desc: "단어를 가능한 한 빠르게 입력하세요.", settings: "설정", settingsDesc: "연습할 단어를 선택하세요.", word: "단어", apply: "적용", reset: "초기화", resetDesc: "같은 단어로 다시 시작합니다.", restart: "다시 시작", newRecord: "새 기록!", language: "언어", languageDesc: "인터페이스 언어를 선택하세요.", defaultWord: "안녕하세요" },
+        ar: { name: "العربية", flag: "🇸🇦", dir: "rtl", eyebrow: "اكتب الكلمة", inputPlaceholder: "اكتب الكلمة", seconds: "ثوانٍ", secUnit: "ث", result: "النتيجة", menu: "القائمة", title: "سرعة الكتابة", desc: "اكتب الكلمة بأسرع ما يمكنك.", settings: "الإعدادات", settingsDesc: "اختر كلمة للتدريب.", word: "الكلمة", apply: "تطبيق", reset: "إعادة ضبط", resetDesc: "ابدأ من جديد بنفس الكلمة.", restart: "ابدأ من جديد", newRecord: "رقم قياسي جديد!", language: "اللغة", languageDesc: "اختر لغة الواجهة.", defaultWord: "مرحبا" },
+        hi: { name: "हिन्दी", flag: "🇮🇳", dir: "ltr", eyebrow: "शब्द टाइप करें", inputPlaceholder: "शब्द टाइप करें", seconds: "सेकंड", secUnit: "से.", result: "परिणाम", menu: "मेनू", title: "टाइपिंग गति", desc: "शब्द को जितनी जल्दी हो सके टाइप करें।", settings: "सेटिंग्स", settingsDesc: "अभ्यास के लिए एक शब्द चुनें।", word: "शब्द", apply: "लागू करें", reset: "रीसेट", resetDesc: "उसी शब्द के साथ फिर से शुरू करें।", restart: "फिर से शुरू करें", newRecord: "नया रिकॉर्ड!", language: "भाषा", languageDesc: "इंटरफ़ेस भाषा चुनें।", defaultWord: "नमस्ते" },
+        pl: { name: "Polski", flag: "🇵🇱", dir: "ltr", eyebrow: "Wpisz słowo", inputPlaceholder: "Wpisz słowo", seconds: "Sekundy", secUnit: "s", result: "Wynik", menu: "Menu", title: "Szybkość pisania", desc: "Wpisz słowo tak szybko, jak potrafisz.", settings: "Ustawienia", settingsDesc: "Wybierz słowo do ćwiczeń.", word: "Słowo", apply: "Zastosuj", reset: "Reset", resetDesc: "Zacznij od nowa z tym samym słowem.", restart: "Zacznij od nowa", newRecord: "Nowy rekord!", language: "Język", languageDesc: "Wybierz język interfejsu.", defaultWord: "czesc" },
+        uk: { name: "Українська", flag: "🇺🇦", dir: "ltr", eyebrow: "Введіть слово", inputPlaceholder: "Введіть слово", seconds: "Секунди", secUnit: "с", result: "Результат", menu: "Меню", title: "Швидкість друку", desc: "Надрукуйте слово якомога швидше.", settings: "Налаштування", settingsDesc: "Оберіть слово для тренування.", word: "Слово", apply: "Застосувати", reset: "Скидання", resetDesc: "Почніть спочатку з тим самим словом.", restart: "Почати знову", newRecord: "Новий рекорд!", language: "Мова", languageDesc: "Оберіть мову інтерфейсу.", defaultWord: "привіт" }
+      };
+
+      let currentLang = "ru";
+      let target = translations[currentLang].defaultWord;
+
+      const wordEl = document.getElementById("word");
+      const timerEl = document.getElementById("timer");
+      const resultEl = document.getElementById("result");
+      const inputEl = document.getElementById("input");
+      const restartBtn = document.getElementById("restart");
+      const settingsToggle = document.getElementById("settings-toggle");
+      const settingsContent = document.getElementById("settings-content");
+      const langToggle = document.getElementById("lang-toggle");
+      const langContent = document.getElementById("lang-content");
+      const wordInput = document.getElementById("word-input");
+      const applyWordBtn = document.getElementById("apply-word");
+      const langGrid = document.getElementById("lang-grid");
+      const recordCelebration = document.getElementById("record-celebration");
+      const recordBadge = document.getElementById("record-badge");
+      const confettiEl = document.getElementById("confetti");
+      const resultCard = resultEl.closest(".stat-card");
+
+      let startTime = null;
+      let timerId = null;
+      let finished = false;
+      let progress = 0;
+
+      function t() { return translations[currentLang]; }
+
+      function renderWord(typedCount) {
+        wordEl.innerHTML = "";
+        wordEl.setAttribute("aria-label", target);
+        const chars = Array.from(target);
+        chars.forEach(function (ch, i) {
+          const span = document.createElement("span");
+          const isSpace = ch === " ";
+          span.textContent = isSpace ? "\u00A0" : ch;
+          if (isSpace) span.classList.add("space");
+          if (i < typedCount) span.classList.add("done");
+          else if (i === typedCount && !finished) span.classList.add("current");
+          wordEl.appendChild(span);
+        });
+      }
+
+      function formatTime(ms) { return (ms / 1000).toFixed(2); }
+
+      function updateTimer() {
+        if (startTime === null) return;
+        timerEl.textContent = formatTime(performance.now() - startTime);
+      }
+
+      function stopTimer() {
+        if (timerId !== null) { clearInterval(timerId); timerId = null; }
+      }
+
+      function clearCelebration() {
+        recordCelebration.classList.remove("show");
+        recordBadge.textContent = "";
+        confettiEl.innerHTML = "";
+        resultCard.classList.remove("record-glow");
+      }
+
+      function reset() {
+        stopTimer();
+        startTime = null;
+        finished = false;
+        progress = 0;
+        inputEl.value = "";
+        timerEl.textContent = "0.00";
+        resultEl.textContent = "—";
+        resultEl.classList.add("pending");
+        inputEl.disabled = false;
+        clearCelebration();
+        renderWord(0);
+        inputEl.focus();
+      }
+
+      function bestKey(word) {
+        return "typing-record::" + currentLang + "::" + word;
+      }
+
+      function getBest(word) {
+        try {
+          const raw = localStorage.getItem(bestKey(word));
+          if (!raw) return null;
+          const val = Number(raw);
+          return Number.isFinite(val) && val > 0 ? val : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setBest(word, ms) {
+        try {
+          localStorage.setItem(bestKey(word), String(ms));
+        } catch (e) {}
+      }
+
+      function showRecord(seconds) {
+        recordBadge.textContent = t().newRecord + " " + seconds + " " + t().secUnit;
+        recordCelebration.classList.remove("show");
+        confettiEl.innerHTML = "";
+
+        const colors = ["#2997ff", "#30d158", "#ffd60a", "#ff9f0a", "#bf5af2", "#ff375f"];
+        for (let i = 0; i < 36; i++) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          const left = Math.random() * 100;
+          const size = 8 + Math.random() * 8;
+          const duration = 1.4 + Math.random() * 1.2;
+          const delay = Math.random() * 0.25;
+          const drift = (Math.random() * 160 - 80).toFixed(0) + "px";
+          const rot = (Math.random() * 720 - 360).toFixed(0) + "deg";
+          piece.style.left = left + "%";
+          piece.style.width = size + "px";
+          piece.style.height = (size * 1.4).toFixed(0) + "px";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = duration + "s";
+          piece.style.animationDelay = delay + "s";
+          piece.style.setProperty("--drift", drift);
+          piece.style.setProperty("--rot", rot);
+          confettiEl.appendChild(piece);
+        }
+
+        // restart animation
+        void recordBadge.offsetWidth;
+        recordCelebration.classList.add("show");
+        resultCard.classList.remove("record-glow");
+        void resultCard.offsetWidth;
+        resultCard.classList.add("record-glow");
+      }
+
+      function finish() {
+        finished = true;
+        stopTimer();
+        const elapsed = performance.now() - startTime;
+        const seconds = formatTime(elapsed);
+        timerEl.textContent = seconds;
+        resultEl.textContent = seconds + " " + t().secUnit;
+        resultEl.classList.remove("pending");
+        inputEl.disabled = true;
+        renderWord(Array.from(target).length);
+
+        const previousBest = getBest(target);
+        if (previousBest === null || elapsed < previousBest) {
+          setBest(target, elapsed);
+          showRecord(seconds);
+        }
+      }
+
+      function applyNewWord() {
+        const next = wordInput.value.trim().toLowerCase();
+        if (!next) { wordInput.focus(); return; }
+        target = next;
+        wordInput.value = target;
+        reset();
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        const tr = t();
+        document.documentElement.lang = lang;
+        document.documentElement.dir = tr.dir;
+        document.getElementById("eyebrow").textContent = tr.eyebrow;
+        document.getElementById("seconds-label").textContent = tr.seconds;
+        document.getElementById("result-label").textContent = tr.result;
+        document.getElementById("menu-label").textContent = tr.menu;
+        document.getElementById("menu-title").textContent = tr.title;
+        document.getElementById("menu-desc").textContent = tr.desc;
+        document.getElementById("settings-title").textContent = tr.settings;
+        document.getElementById("settings-desc").textContent = tr.settingsDesc;
+        document.getElementById("word-label").textContent = tr.word;
+        document.getElementById("reset-title").textContent = tr.reset;
+        document.getElementById("reset-desc").textContent = tr.resetDesc;
+        document.getElementById("restart").textContent = tr.restart;
+        document.getElementById("lang-title").textContent = tr.language;
+        document.getElementById("lang-desc").textContent = tr.languageDesc;
+        document.getElementById("apply-word").textContent = tr.apply;
+        inputEl.placeholder = tr.inputPlaceholder;
+        inputEl.setAttribute("aria-label", tr.inputPlaceholder);
+        wordInput.placeholder = tr.inputPlaceholder;
+        wordInput.setAttribute("aria-label", tr.word);
+        document.title = tr.title;
+        target = tr.defaultWord;
+        wordInput.value = target;
+        reset();
+        renderLanguageButtons();
+      }
+
+      function renderLanguageButtons() {
+        langGrid.innerHTML = "";
+        Object.keys(translations).forEach(function (code) {
+          const lang = translations[code];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "lang-btn" + (code === currentLang ? " active" : "");
+          btn.setAttribute("aria-label", lang.name);
+          btn.setAttribute("title", lang.name);
+          btn.innerHTML = '<span class="lang-flag">' + lang.flag + '</span><span class="lang-name">' + lang.name + '</span>';
+          btn.addEventListener("click", function () { applyLanguage(code); });
+          langGrid.appendChild(btn);
+        });
+      }
+
+      inputEl.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" || e.key === "Delete" || ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z" || e.key === "x" || e.key === "X"))) {
+          e.preventDefault();
+        }
+      });
+
+      inputEl.addEventListener("beforeinput", function (e) {
+        if (e.inputType === "deleteContentBackward" || e.inputType === "deleteContentForward" || e.inputType === "deleteByCut" || e.inputType === "deleteByDrag" || e.inputType === "historyUndo" || e.inputType === "historyRedo") {
+          e.preventDefault();
+        }
+      });
+
+      inputEl.addEventListener("input", function () {
+        if (finished) return;
+        const value = inputEl.value.toLowerCase();
+        const targetChars = Array.from(target);
+        const valueChars = Array.from(value);
+        let matchedCount = 0;
+        for (let i = 0; i < valueChars.length && i < targetChars.length; i++) {
+          if (valueChars[i] === targetChars[i]) matchedCount++;
+          else break;
+        }
+        if (matchedCount < progress) {
+          matchedCount = progress;
+        } else {
+          progress = matchedCount;
+        }
+        const matched = targetChars.slice(0, matchedCount).join("");
+        if (inputEl.value !== matched) inputEl.value = matched;
+        if (matchedCount > 0 && startTime === null) {
+          startTime = performance.now();
+          timerId = setInterval(updateTimer, 30);
+        }
+        renderWord(matchedCount);
+        if (matched === target) finish();
+      });
+
+      restartBtn.addEventListener("click", reset);
+      settingsToggle.addEventListener("click", function () {
+        const isHidden = settingsContent.classList.toggle("hidden");
+        settingsToggle.setAttribute("aria-expanded", String(!isHidden));
+        if (!isHidden) { wordInput.value = target; wordInput.focus(); }
+      });
+
+      langToggle.addEventListener("click", function () {
+        const isHidden = langContent.classList.toggle("hidden");
+        langToggle.setAttribute("aria-expanded", String(!isHidden));
+      });
+
+      applyWordBtn.addEventListener("click", applyNewWord);
+      wordInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); applyNewWord(); }
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          const el = document.activeElement;
+          if (el === wordInput) return;
+          if (el && (el.tagName === "BUTTON" || el.tagName === "A")) return;
+          e.preventDefault();
+          reset();
+          return;
+        }
+        if (document.activeElement !== inputEl && document.activeElement !== wordInput && !finished && e.key.length === 1) {
+          inputEl.focus();
+        }
+      });
+
+      renderLanguageButtons();
+      wordInput.value = target;
+      renderWord(0);
+    })();
+  </script>
+</body>
+</html>
